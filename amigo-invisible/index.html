@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo invisible</title>
+<meta name="claude:search" content="Aplicación de amigo invisible (Secret Santa) en español. Cada persona elige su nombre, escribe qué necesita o le gustaría recibir, y al enviar descubre a quién le toca regalarle y qué pidió esa persona. Se ve como una etiqueta de regalo color crema sobre fondo verde pino con detalles rojos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Instrument+Sans:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+  /* Idea: una etiqueta de regalo de cartón colgada de un hilo, sobre papel verde pino.
+     Todo pasa dentro de la etiqueta, en una sola columna pensada para el celular. */
+  :root {
+    color-scheme: light;
+    --pino: #173a2f;
+    --pino-claro: #24523f;
+    --carton: #f5eddc;
+    --carton-sombra: #e6dac0;
+    --tinta: #1f2b25;
+    --tinta-suave: #5d665f;
+    --cinta: #c2362b;
+    --cinta-oscura: #9d2a21;
+    --hilo: #cfa857;
+    --display: "Young Serif", Georgia, "Times New Roman", serif;
+    --cuerpo: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mano: "Caveat", "Segoe Script", "Bradley Hand", cursive;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 20% 0%, var(--pino-claro) 0, transparent 55%),
+      var(--pino);
+    color: var(--tinta);
+    font-family: var(--cuerpo);
+    font-size: 17px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 16px 40px;
+  }
+
+  .hilo {
+    width: 2px;
+    height: 56px;
+    background: var(--hilo);
+    flex: none;
+  }
+
+  .etiqueta {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    background: var(--carton);
+    border-radius: 6px;
+    padding: 76px 24px 28px;
+    clip-path: polygon(64px 0, calc(100% - 64px) 0, 100% 64px, 100% 100%, 0 100%, 0 64px);
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .etiqueta::before { /* ojal */
+    content: "";
+    position: absolute;
+    top: 22px; left: 50%;
+    width: 26px; height: 26px;
+    margin-left: -13px;
+    border-radius: 50%;
+    background: var(--pino);
+    box-shadow: 0 0 0 5px var(--carton-sombra);
+  }
+  .etiqueta::after { /* cinta inferior */
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 8px;
+    background: repeating-linear-gradient(135deg, var(--cinta) 0 12px, var(--carton) 12px 24px);
+  }
+
+  header { display: flex; flex-direction: column; gap: 6px; text-align: center; }
+  .para { font-family: var(--mano); font-size: 26px; color: var(--cinta); line-height: 1; }
+  h1 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 38px;
+    line-height: 1.05;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .paso { display: flex; flex-direction: column; gap: 16px; }
+  .paso[hidden] { display: none; }
+  h2 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 22px;
+    margin: 0;
+    text-wrap: balance;
+  }
+  p { margin: 0; }
+  .suave { color: var(--tinta-suave); font-size: 15px; }
+
+  .nombres { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .nombre {
+    font: inherit;
+    font-weight: 500;
+    color: var(--tinta);
+    background: transparent;
+    border: 1.5px solid var(--tinta);
+    border-radius: 999px;
+    padding: 12px 10px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    transition: background .15s, color .15s;
+  }
+  .nombre:hover { background: var(--carton-sombra); }
+  .nombre .listo { color: var(--cinta); margin-left: 4px; }
+
+  label { font-weight: 600; }
+  textarea {
+    font: inherit;
+    color: var(--tinta);
+    width: 100%;
+    min-height: 110px;
+    resize: vertical;
+    padding: 12px 14px;
+    background: #fffaf0;
+    border: 1.5px solid var(--tinta);
+    border-radius: 10px;
+  }
+  textarea::placeholder { color: #8f958e; }
+
+  .boton {
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: var(--cinta);
+    border: 0;
+    border-radius: 10px;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .boton:hover { background: var(--cinta-oscura); }
+  .boton:disabled { opacity: .6; cursor: default; }
+  .enlace {
+    font: inherit;
+    font-size: 15px;
+    color: var(--tinta);
+    background: none;
+    border: 0;
+    padding: 4px 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    align-self: flex-start;
+  }
+  :focus-visible { outline: 3px solid var(--cinta); outline-offset: 2px; }
+
+  .error { color: var(--cinta-oscura); font-weight: 500; font-size: 15px; }
+  .error:empty { display: none; }
+
+  .revelado { text-align: center; display: flex; flex-direction: column; gap: 2px; }
+  .revelado .nombre-amigo {
+    font-family: var(--mano);
+    font-weight: 700;
+    font-size: 68px;
+    line-height: 1;
+    color: var(--cinta);
+    transform: rotate(-3deg);
+    overflow-wrap: anywhere;
+    padding: 6px 0 10px;
+  }
+  .aparece { animation: aparece .7s cubic-bezier(.2,.9,.3,1.2) both; }
+  @keyframes aparece {
+    from { opacity: 0; transform: rotate(-9deg) scale(.6); }
+    to   { opacity: 1; transform: rotate(-3deg) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .aparece { animation: none; }
+    * { transition: none !important; }
+  }
+
+  .pedido {
+    border: 1.5px dashed var(--tinta);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pedido .titulo { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-suave); }
+  .pedido .texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .pedido.pendiente .texto { color: var(--tinta-suave); }
+  .fila { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+
+  .demo {
+    max-width: 430px;
+    width: 100%;
+    margin-top: 18px;
+    color: #d9e4dc;
+    font-size: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .demo[hidden] { display: none; }
+  .demo button {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    padding: 4px 12px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <div class="hilo" aria-hidden="true"></div>
+
+  <main class="etiqueta">
+    <header>
+      <span class="para">para vos, de parte de todos</span>
+      <h1>Amigo invisible</h1>
+    </header>
+
+    <!-- Paso 1: quién sos -->
+    <section class="paso" id="paso-quien">
+      <h2>¿Quién sos?</h2>
+      <div class="nombres" id="lista-nombres"></div>
+      <p class="suave">Tocá tu nombre. Después nos contás qué necesitás y te decimos a quién le regalás.</p>
+    </section>
+
+    <!-- Paso 2: qué necesitás -->
+    <section class="paso" id="paso-deseo" hidden>
+      <h2 id="saludo">Hola</h2>
+      <form id="form-deseo" class="paso" novalidate>
+        <label for="deseo">¿Qué necesitás o qué te gustaría recibir?</label>
+        <textarea id="deseo" maxlength="300" placeholder="Por ejemplo: una remera talle L, un libro, medias…"></textarea>
+        <p class="suave">Esto lo va a leer solamente quien te tenga que regalar.</p>
+        <p class="error" id="error-deseo" role="alert"></p>
+        <button class="boton" id="enviar" type="submit">Enviar y ver a quién le regalo</button>
+      </form>
+      <button class="enlace" id="volver-1" type="button">No soy yo, volver</button>
+    </section>
+
+    <!-- Paso 3: revelado -->
+    <section class="paso" id="paso-revelado" hidden>
+      <div class="revelado">
+        <p id="intro-revelado">Tu amigo invisible es</p>
+        <div class="nombre-amigo" id="nombre-amigo"></div>
+      </div>
+      <div class="pedido" id="pedido-amigo">
+        <span class="titulo" id="titulo-pedido-amigo">Lo que pidió</span>
+        <span class="texto" id="texto-pedido-amigo"></span>
+        <button class="enlace" id="actualizar" type="button" hidden>Volver a fijarme</button>
+      </div>
+      <div class="pedido">
+        <span class="titulo">Lo que pediste vos</span>
+        <span class="texto" id="texto-mi-pedido"></span>
+        <button class="enlace" id="cambiar" type="button">Cambiar mi pedido</button>
+      </div>
+      <p class="suave">Guardá el secreto. Podés volver a entrar cuando quieras para ver esto de nuevo.</p>
+      <button class="enlace" id="volver-2" type="button">Salir</button>
+    </section>
+
+    <p class="error" id="error-general" role="alert"></p>
+  </main>
+
+  <p class="demo" id="aviso-demo" hidden>
+    <span>Versión de prueba: los nombres son de ejemplo y los datos quedan solo en este dispositivo.</span>
+    <button id="reiniciar" type="button">Reiniciar prueba</button>
+  </p>
+
+<script>
+/* ============================================================
+   CONFIGURACIÓN — lo único que hay que tocar para cada sorteo
+   ============================================================ */
+
+// Participantes (por ahora de ejemplo, salvo Cristian y Fabián).
+const PARTICIPANTES = ["Cristian", "Fabián", "Laura", "Martín", "Sofía", "Nico"];
+
+// Pares que NO pueden tocarse entre sí (vale en los dos sentidos).
+// Ejemplo: [["Laura", "Martín"], ["Sofía", "Nico"]]
+const EXCLUSIONES = [];
+
+/* ============================================================
+   SORTEO — respeta exclusiones y que nadie se toque a sí mismo
+   ============================================================ */
+
+function mezclar(lista) {
+  const a = lista.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function prohibido(a, b) {
+  return a === b || EXCLUSIONES.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+}
+
+// Devuelve { quienRegala: aQuien } o null si las restricciones lo hacen imposible.
+function sortear(nombres) {
+  const dan = mezclar(nombres);
+  const resultado = {};
+  const usados = new Set();
+  function probar(i) {
+    if (i === dan.length) return true;
+    const d = dan[i];
+    for (const r of mezclar(nombres)) {
+      if (usados.has(r) || prohibido(d, r)) continue;
+      usados.add(r);
+      resultado[d] = r;
+      if (probar(i + 1)) return true;
+      usados.delete(r);
+    }
+    delete resultado[d];
+    return false;
+  }
+  return probar(0) ? resultado : null;
+}
+
+/* ============================================================
+   ALMACENAMIENTO
+   Toda la app habla con `almacen`. Hoy guarda en este dispositivo
+   (modo prueba); para que funcione entre varias personas hay que
+   reemplazar estas cuatro funciones por llamadas a un servidor.
+   ============================================================ */
+
+const CLAVE = "amigo-invisible-v1";
+let memoria = null; // respaldo si localStorage no está disponible
+
+const almacen = {
+  esDemo: true,
+  _leer() {
+    try {
+      const crudo = localStorage.getItem(CLAVE);
+      if (crudo) return JSON.parse(crudo);
+    } catch (e) {}
+    return memoria || { pedidos: {}, sorteo: null };
+  },
+  _escribir(estado) {
+    memoria = estado;
+    try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch (e) {}
+  },
+  // { nombre: texto } de todos los que ya cargaron su pedido
+  async pedidos() { return this._leer().pedidos; },
+  async guardarPedido(nombre, texto) {
+    const e = this._leer();
+    e.pedidos[nombre] = texto;
+    this._escribir(e);
+  },
+  // A quién le regala `nombre`. El sorteo se hace una sola vez y queda guardado.
+  async amigoDe(nombre) {
+    const e = this._leer();
+    if (!e.sorteo) {
+      e.sorteo = sortear(PARTICIPANTES);
+      if (!e.sorteo) throw new Error("Con estas restricciones no hay sorteo posible.");
+      this._escribir(e);
+    }
+    return e.sorteo[nombre];
+  },
+  async reiniciar() {
+    memoria = null;
+    try { localStorage.removeItem(CLAVE); } catch (e) {}
+  }
+};
+
+/* ============================================================
+   INTERFAZ
+   ============================================================ */
+
+const $ = (id) => document.getElementById(id);
+const pasos = ["paso-quien", "paso-deseo", "paso-revelado"];
+let yo = null;
+
+function mostrar(paso) {
+  pasos.forEach((p) => { $(p).hidden = p !== paso; });
+  $("error-general").textContent = "";
+}
+
+async function pintarNombres() {
+  let pedidos = {};
+  try { pedidos = await almacen.pedidos(); } catch (e) {}
+  const cont = $("lista-nombres");
+  cont.textContent = "";
+  PARTICIPANTES.forEach((n) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "nombre";
+    b.textContent = n;
+    if (pedidos[n]) {
+      const ok = document.createElement("span");
+      ok.className = "listo";
+      ok.textContent = "✓";
+      ok.title = "Ya cargó su pedido";
+      b.appendChild(ok);
+    }
+    b.addEventListener("click", () => elegir(n));
+    cont.appendChild(b);
+  });
+}
+
+async function elegir(nombre) {
+  yo = nombre;
+  try {
+    const pedidos = await almacen.pedidos();
+    if (pedidos[nombre]) return revelar(false);
+    abrirFormulario("");
+  } catch (e) {
+    $("error-general").textContent = "No pudimos cargar los datos. Revisá tu conexión y probá de nuevo.";
+  }
+}
+
+function abrirFormulario(textoActual) {
+  $("saludo").textContent = "Hola, " + yo;
+  $("deseo").value = textoActual;
+  $("error-deseo").textContent = "";
+  $("enviar").textContent = textoActual ? "Guardar mi pedido" : "Enviar y ver a quién le regalo";
+  mostrar("paso-deseo");
+  $("deseo").focus();
+}
+
+async function revelar(animar) {
+  try {
+    const [amigo, pedidos] = [await almacen.amigoDe(yo), await almacen.pedidos()];
+    const elNombre = $("nombre-amigo");
+    elNombre.textContent = amigo;
+    elNombre.classList.toggle("aparece", animar);
+    $("intro-revelado").textContent = yo + ", tu amigo invisible es";
+
+    const pedido = pedidos[amigo];
+    $("pedido-amigo").classList.toggle("pendiente", !pedido);
+    $("titulo-pedido-amigo").textContent = pedido ? "Lo que pidió " + amigo : "Todavía sin pedido";
+    $("texto-pedido-amigo").textContent = pedido ||
+      amigo + " todavía no cargó qué necesita. Volvé a entrar más tarde para verlo.";
+    $("actualizar").hidden = !!pedido;
+    $("texto-mi-pedido").textContent = pedidos[yo] || "";
+    mostrar("paso-revelado");
+  } catch (e) {
+    $("error-general").textContent = e.message || "No pudimos hacer el sorteo. Probá de nuevo.";
+  }
+}
+
+$("form-deseo").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const texto = $("deseo").value.trim();
+  if (!texto) {
+    $("error-deseo").textContent = "Escribí al menos una idea para que tu amigo invisible sepa qué regalarte.";
+    $("deseo").focus();
+    return;
+  }
+  $("enviar").disabled = true;
+  try {
+    await almacen.guardarPedido(yo, texto);
+    await revelar(true);
+  } catch (e) {
+    $("error-deseo").textContent = "No se pudo guardar. Revisá tu conexión y probá de nuevo.";
+  } finally {
+    $("enviar").disabled = false;
+  }
+});
+
+function volverAlInicio() { yo = null; pintarNombres(); mostrar("paso-quien"); }
+$("volver-1").addEventListener("click", volverAlInicio);
+$("volver-2").addEventListener("click", volverAlInicio);
+$("actualizar").addEventListener("click", () => revelar(false));
+$("cambiar").addEventListener("click", () => abrirFormulario($("texto-mi-pedido").textContent));
+$("reiniciar").addEventListener("click", async () => { await almacen.reiniciar(); volverAlInicio(); });
+
+$("aviso-demo").hidden = !almacen.esDemo;
+pintarNombres();
+</script>
+</body>
+</html>
