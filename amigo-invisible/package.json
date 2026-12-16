@@ -1,0 +1,5 @@
+{
+  "name": "amigo-invisible",
+  "private": true,
+  "engines": { "node": ">=20" }
+}

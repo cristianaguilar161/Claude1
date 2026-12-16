@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo invisible</title>
+<meta name="claude:search" content="Aplicación de amigo invisible (Secret Santa) en español. Cada persona entra con su link personal, tilda qué necesita o le gustaría recibir, y al enviar descubre a quién le toca regalarle y qué pidió esa persona. Se ve como una etiqueta de regalo color crema sobre fondo verde pino con detalles rojos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Instrument+Sans:wght@400;500;600&family=Young+Serif&display=swap" rel="stylesheet">
+<style>
+  /* Idea: una etiqueta de regalo de cartón colgada de un hilo, sobre papel verde pino.
+     Todo pasa dentro de la etiqueta, en una sola columna pensada para el celular. */
+  :root {
+    color-scheme: light;
+    --pino: #173a2f;
+    --pino-claro: #24523f;
+    --carton: #f5eddc;
+    --carton-sombra: #e6dac0;
+    --tinta: #1f2b25;
+    --tinta-suave: #5d665f;
+    --cinta: #c2362b;
+    --cinta-oscura: #9d2a21;
+    --hilo: #cfa857;
+    --display: "Young Serif", Georgia, "Times New Roman", serif;
+    --cuerpo: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mano: "Caveat", "Segoe Script", "Bradley Hand", cursive;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 20% 0%, var(--pino-claro) 0, transparent 55%),
+      var(--pino);
+    color: var(--tinta);
+    font-family: var(--cuerpo);
+    font-size: 17px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 16px 40px;
+  }
+
+  .hilo {
+    width: 2px;
+    height: 56px;
+    background: var(--hilo);
+    flex: none;
+  }
+
+  .etiqueta {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    background: var(--carton);
+    border-radius: 6px;
+    padding: 76px 24px 28px;
+    clip-path: polygon(64px 0, calc(100% - 64px) 0, 100% 64px, 100% 100%, 0 100%, 0 64px);
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .etiqueta::before { /* ojal */
+    content: "";
+    position: absolute;
+    top: 22px; left: 50%;
+    width: 26px; height: 26px;
+    margin-left: -13px;
+    border-radius: 50%;
+    background: var(--pino);
+    box-shadow: 0 0 0 5px var(--carton-sombra);
+  }
+  .etiqueta::after { /* cinta inferior */
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 8px;
+    background: repeating-linear-gradient(135deg, var(--cinta) 0 12px, var(--carton) 12px 24px);
+  }
+
+  header { display: flex; flex-direction: column; gap: 6px; text-align: center; }
+  .para { font-family: var(--mano); font-size: 26px; color: var(--cinta); line-height: 1; }
+  h1 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 38px;
+    line-height: 1.05;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .paso { display: flex; flex-direction: column; gap: 16px; }
+  .paso[hidden] { display: none; }
+  h2 {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 22px;
+    margin: 0;
+    text-wrap: balance;
+  }
+  p { margin: 0; }
+  .suave { color: var(--tinta-suave); font-size: 15px; }
+
+  fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  legend { font-weight: 600; padding: 0; margin-bottom: 12px; }
+  .opciones { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opcion { position: relative; }
+  .opcion input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .opcion span {
+    display: block;
+    font-size: 15px;
+    font-weight: 500;
+    border: 1.5px solid var(--tinta);
+    border-radius: 999px;
+    padding: 8px 14px;
+    transition: background .15s, color .15s;
+  }
+  .opcion input:checked + span { background: var(--tinta); color: var(--carton); }
+  .opcion input:checked + span::before { content: "✓ "; }
+  .opcion input:focus-visible + span { outline: 3px solid var(--cinta); outline-offset: 2px; }
+  .etiquetas { display: flex; flex-wrap: wrap; gap: 6px; }
+  .etiquetas:empty { display: none; }
+  .etiquetas span {
+    font-size: 14px; font-weight: 500;
+    background: var(--tinta); color: var(--carton);
+    border-radius: 999px; padding: 4px 11px;
+  }
+  .pedido .texto:empty { display: none; }
+
+  label { font-weight: 600; }
+  textarea {
+    font: inherit;
+    color: var(--tinta);
+    width: 100%;
+    min-height: 84px;
+    resize: vertical;
+    padding: 12px 14px;
+    background: #fffaf0;
+    border: 1.5px solid var(--tinta);
+    border-radius: 10px;
+  }
+  textarea::placeholder { color: #8f958e; }
+
+  .boton {
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: var(--cinta);
+    border: 0;
+    border-radius: 10px;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .boton:hover { background: var(--cinta-oscura); }
+  .boton:disabled { opacity: .6; cursor: default; }
+  .enlace {
+    font: inherit;
+    font-size: 15px;
+    color: var(--tinta);
+    background: none;
+    border: 0;
+    padding: 4px 0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    align-self: flex-start;
+  }
+  :focus-visible { outline: 3px solid var(--cinta); outline-offset: 2px; }
+
+  .error { color: var(--cinta-oscura); font-weight: 500; font-size: 15px; }
+  .error:empty { display: none; }
+
+  .revelado { text-align: center; display: flex; flex-direction: column; gap: 2px; }
+  .revelado .nombre-amigo {
+    font-family: var(--mano);
+    font-weight: 700;
+    font-size: 68px;
+    line-height: 1;
+    color: var(--cinta);
+    transform: rotate(-3deg);
+    overflow-wrap: anywhere;
+    padding: 6px 0 10px;
+  }
+  .aparece { animation: aparece .7s cubic-bezier(.2,.9,.3,1.2) both; }
+  @keyframes aparece {
+    from { opacity: 0; transform: rotate(-9deg) scale(.6); }
+    to   { opacity: 1; transform: rotate(-3deg) scale(1); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .aparece { animation: none; }
+    * { transition: none !important; }
+  }
+
+  .pedido {
+    border: 1.5px dashed var(--tinta);
+    border-radius: 10px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .pedido .titulo { font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-suave); }
+  .pedido .texto { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .pedido.pendiente .texto { color: var(--tinta-suave); }
+  .fila { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+</style>
+</head>
+<body>
+  <div class="hilo" aria-hidden="true"></div>
+
+  <main class="etiqueta">
+    <header>
+      <span class="para">para vos, de parte de todos</span>
+      <h1>Amigo invisible</h1>
+    </header>
+
+    <section class="paso" id="paso-aviso">
+      <p id="aviso">Cargando…</p>
+      <button class="boton" id="reintentar" type="button" hidden>Probar de nuevo</button>
+    </section>
+
+    <!-- Paso 1: qué necesitás -->
+    <section class="paso" id="paso-deseo" hidden>
+      <h2 id="saludo">Hola</h2>
+      <form id="form-deseo" class="paso" novalidate>
+        <fieldset>
+          <legend>¿Qué necesitás o qué te gustaría recibir? Tildá todo lo que quieras.</legend>
+          <div class="opciones" id="opciones"></div>
+        </fieldset>
+        <label for="nota">Detalles: talle, color, marca, otra idea</label>
+        <textarea id="nota" maxlength="300" placeholder="Por ejemplo: remera talle L, lisa. Calzo 42."></textarea>
+        <p class="suave">Esto lo va a leer solamente quien te tenga que regalar.</p>
+        <p class="error" id="error-deseo" role="alert"></p>
+        <button class="boton" id="enviar" type="submit">Enviar y ver a quién le regalo</button>
+      </form>
+      <button class="enlace" id="cancelar" type="button" hidden>Cancelar</button>
+    </section>
+
+    <!-- Paso 2: revelado -->
+    <section class="paso" id="paso-revelado" hidden>
+      <div class="revelado">
+        <p id="intro-revelado">Tu amigo invisible es</p>
+        <div class="nombre-amigo" id="nombre-amigo"></div>
+      </div>
+      <div class="pedido" id="pedido-amigo">
+        <span class="titulo" id="titulo-pedido-amigo">Lo que pidió</span>
+        <div class="etiquetas" id="etiquetas-amigo"></div>
+        <span class="texto" id="texto-pedido-amigo"></span>
+        <button class="enlace" id="actualizar" type="button" hidden>Volver a fijarme</button>
+      </div>
+      <div class="pedido">
+        <span class="titulo">Lo que pediste vos</span>
+        <div class="etiquetas" id="etiquetas-mias"></div>
+        <span class="texto" id="texto-mi-pedido"></span>
+        <button class="enlace" id="cambiar" type="button">Cambiar mi pedido</button>
+      </div>
+      <p class="suave">Guardá el secreto. Con este mismo link podés volver a entrar cuando quieras para ver si tu amigo invisible ya cargó o cambió su pedido.</p>
+    </section>
+  </main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const codigo = new URLSearchParams(location.search).get("k") || "";
+const API = "/api/yo?k=" + encodeURIComponent(codigo);
+let datos = null; // última respuesta del servidor
+
+function mostrar(paso) {
+  ["paso-aviso", "paso-deseo", "paso-revelado"].forEach((p) => { $(p).hidden = p !== paso; });
+}
+
+function avisar(texto, conReintento) {
+  $("aviso").textContent = texto;
+  $("reintentar").hidden = !conReintento;
+  mostrar("paso-aviso");
+}
+
+async function pedir(cuerpo) {
+  const r = await fetch(API, cuerpo ? {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(cuerpo),
+  } : undefined);
+  const json = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(json.detalle || "error"), { tipo: json.error });
+  return json;
+}
+
+function pintarEtiquetas(cont, lista) {
+  cont.textContent = "";
+  (lista || []).forEach((o) => {
+    const s = document.createElement("span");
+    s.textContent = o;
+    cont.appendChild(s);
+  });
+}
+
+function abrirFormulario() {
+  const mio = datos.miPedido || { opciones: [], nota: "" };
+  $("saludo").textContent = "Hola, " + datos.nombre;
+  const cont = $("opciones");
+  cont.textContent = "";
+  datos.opciones.forEach((o, i) => {
+    const l = document.createElement("label");
+    l.className = "opcion";
+    const c = document.createElement("input");
+    c.type = "checkbox";
+    c.id = "opcion-" + i;
+    c.value = o;
+    c.checked = mio.opciones.includes(o);
+    const s = document.createElement("span");
+    s.textContent = o;
+    l.append(c, s);
+    cont.appendChild(l);
+  });
+  $("nota").value = mio.nota;
+  $("error-deseo").textContent = "";
+  $("enviar").textContent = datos.miPedido ? "Guardar mi pedido" : "Enviar y ver a quién le regalo";
+  $("cancelar").hidden = !datos.miPedido;
+  mostrar("paso-deseo");
+}
+
+function revelar(animar) {
+  const amigo = datos.amigo, pedido = datos.pedidoAmigo;
+  $("intro-revelado").textContent = datos.nombre + ", tu amigo invisible es";
+  $("nombre-amigo").textContent = amigo;
+  $("nombre-amigo").classList.toggle("aparece", animar);
+
+  $("pedido-amigo").classList.toggle("pendiente", !pedido);
+  $("titulo-pedido-amigo").textContent = pedido ? "Lo que pidió " + amigo : "Todavía sin pedido";
+  pintarEtiquetas($("etiquetas-amigo"), pedido && pedido.opciones);
+  $("texto-pedido-amigo").textContent = pedido ? pedido.nota :
+    amigo + " todavía no cargó qué necesita. Volvé a entrar más tarde con este mismo link.";
+  $("actualizar").hidden = !!pedido;
+
+  pintarEtiquetas($("etiquetas-mias"), datos.miPedido.opciones);
+  $("texto-mi-pedido").textContent = datos.miPedido.nota;
+  mostrar("paso-revelado");
+}
+
+async function cargar() {
+  if (!codigo) return avisar("Para entrar necesitás tu link personal. Pedíselo a quien organiza el amigo invisible.");
+  avisar("Cargando…");
+  try {
+    datos = await pedir();
+    datos.miPedido ? revelar(false) : abrirFormulario();
+  } catch (e) {
+    if (e.tipo === "link") avisar("Este link no es válido. Revisá que esté completo o pedí que te lo manden de nuevo.");
+    else avisar("No pudimos cargar tus datos. Revisá tu conexión y probá de nuevo.", true);
+  }
+}
+
+$("form-deseo").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const opciones = [...document.querySelectorAll("#opciones input:checked")].map((c) => c.value);
+  const nota = $("nota").value.trim();
+  if (!opciones.length && !nota) {
+    $("error-deseo").textContent = "Tildá al menos una opción o escribí una idea, así tu amigo invisible sabe qué regalarte.";
+    return;
+  }
+  const primeraVez = !datos.miPedido;
+  $("enviar").disabled = true;
+  try {
+    datos = await pedir({ opciones, nota });
+    revelar(primeraVez);
+  } catch (e) {
+    $("error-deseo").textContent = "No se pudo guardar. Revisá tu conexión y probá de nuevo.";
+  } finally {
+    $("enviar").disabled = false;
+  }
+});
+
+$("reintentar").addEventListener("click", cargar);
+$("actualizar").addEventListener("click", cargar);
+$("cambiar").addEventListener("click", abrirFormulario);
+$("cancelar").addEventListener("click", () => revelar(false));
+
+cargar();
+</script>
+</body>
+</html>
